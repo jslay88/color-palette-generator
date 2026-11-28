@@ -1,13 +1,12 @@
-<script setup>
+<script setup lang="ts">
 import Icon from './Icon.vue'
 
-defineProps({
-  open: { type: Boolean, default: false },
-  items: { type: Array, required: true },
-})
-const emit = defineEmits(['close', 'load', 'delete'])
+import type { SavedPalette } from '../lib/storage'
 
-const fmtDate = (ts) =>
+withDefaults(defineProps<{ open?: boolean; items: readonly SavedPalette[] }>(), { open: false })
+const emit = defineEmits<{ close: []; load: [item: SavedPalette]; delete: [id: string] }>()
+
+const fmtDate = (ts: number) =>
   new Date(ts).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 </script>
 

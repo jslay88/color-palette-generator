@@ -1,16 +1,17 @@
-<script setup>
+<script setup lang="ts">
 import { computed } from 'vue'
-import { MODES } from '../lib/palette.js'
+import { MODES } from '../lib/palette'
+import type { Mode, ModeId } from '../lib/types'
 import Icon from './Icon.vue'
 import Popover from './Popover.vue'
 
-const props = defineProps({ mode: { type: String, required: true } })
-const emit = defineEmits(['update'])
+const props = defineProps<{ mode: string }>()
+const emit = defineEmits<{ update: [mode: ModeId] }>()
 
-const current = computed(() => MODES.find((m) => m.id === props.mode) ?? MODES[0])
+const current = computed(() => MODES.find((m) => m.id === props.mode) ?? (MODES[0] as Mode))
 
 // Tiny visual hint per mode (a little gradient swatch).
-const SWATCHES = {
+const SWATCHES: Record<ModeId, string> = {
   random: 'linear-gradient(135deg,#f43f5e,#facc15,#22d3ee,#a855f7)',
   vibrant: 'linear-gradient(135deg,#ff1f5a,#ffb300,#00d26a)',
   pastel: 'linear-gradient(135deg,#fbcfe8,#c7d2fe,#bbf7d0)',

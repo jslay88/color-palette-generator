@@ -31,11 +31,14 @@ Make random color grid palettes (3×3, 4×4, … up to 10×10). No account, no c
 npm install
 npm run dev        # http://localhost:5173
 npm test           # unit tests (Vitest + @vue/test-utils, jsdom)
+npm run typecheck  # vue-tsc: strict app config + test/config files
 npm run coverage   # tests + coverage report (coverage/index.html); fails below thresholds
-npm run build      # production build → dist/
+npm run build      # typecheck, then production build → dist/
 ```
 
-Stack: Vite, Vue 3 (`<script setup>`), Tailwind CSS v4. No runtime dependencies besides Vue.
+Stack: TypeScript (strict), Vite, Vue 3 (`<script setup lang="ts">`), Tailwind CSS v4. No runtime dependencies besides Vue.
+
+TypeScript configs: `tsconfig.app.json` checks `src/` with `noUncheckedIndexedAccess`; `tsconfig.json` (what your editor uses) adds `tests/` and `vite.config.ts` with that one flag relaxed.
 
 ## Deploying to GitHub Pages
 

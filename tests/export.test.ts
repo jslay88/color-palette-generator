@@ -3,6 +3,7 @@ import {
   BACKGROUNDS,
   TEXT_FORMATS,
   canvasSize,
+  type CanvasDocument,
   downloadBlob,
   drawPalette,
   paletteFilename,
@@ -11,8 +12,8 @@ import {
   toHexList,
   toJson,
   toTailwind,
-} from '../src/lib/export.js'
-import { mockCtx } from './helpers.js'
+} from '../src/lib/export'
+import { mockCtx } from './helpers'
 
 const colors = ['#ff0000', '#00ff00', '#0000ff', '#ffffff']
 
@@ -78,17 +79,23 @@ describe('canvas rendering', () => {
   it('caps the radius at half a tile', () => {
     const ctx = mockCtx()
     drawPalette(ctx, { ...base, radius: 999 })
-    expect(ctx.calls.find((c) => c[0] === 'roundRect')[5]).toBe(50)
+    expect(ctx.calls.find((c) => c[0] === 'roundRect')?.[5]).toBe(50)
   })
 })
 
 describe('renderPng / downloadBlob', () => {
   afterEach(() => vi.restoreAllMocks())
 
-  function fakeDoc(blob) {
+  function fakeDoc(blob: Blob | null) {
     const ctx = mockCtx()
-    const canvas = { getContext: () => ctx, toBlob: (cb) => cb(blob) }
-    return { canvas, doc: { createElement: () => canvas } }
+    const canvas = {
+      width: 0,
+      height: 0,
+      getContext: () => ctx,
+      toBlob: (cb: BlobCallback) => cb(blob),
+    }
+    const doc: CanvasDocument = { createElement: () => canvas }
+    return { canvas, doc }
   }
 
   it('resolves a blob sized to the grid', async () => {

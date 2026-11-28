@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { usePalette } from '../src/composables/usePalette.js'
-import { copyText, useToast } from '../src/composables/useToast.js'
-import { createRng } from '../src/lib/rng.js'
+import { usePalette } from '../src/composables/usePalette'
+import { copyText, useToast } from '../src/composables/useToast'
+import { createRng } from '../src/lib/rng'
 
 const make = (opts = {}) => usePalette({ rng: createRng(1), ...opts })
 
@@ -178,36 +178,40 @@ describe('useToast', () => {
   })
 })
 
+// jsdom doesn't implement execCommand; tests install/remove it on a loosely typed view.
+const docWithExec = document as unknown as { execCommand?: (cmd: string) => boolean }
+
 describe('copyText', () => {
   it('uses the async clipboard API when present', async () => {
-    const writeText = vi.fn().mockResolvedValue()
+    const writeText = vi.fn().mockResolvedValue(undefined)
     expect(await copyText('hi', { clipboard: { writeText } }, document)).toBe(true)
     expect(writeText).toHaveBeenCalledWith('hi')
   })
 
   it('falls back to execCommand when clipboard is missing or rejects', async () => {
-    document.execCommand = vi.fn(() => true)
+    docWithExec.execCommand = vi.fn(() => true)
     expect(await copyText('a', {}, document)).toBe(true)
     const writeText = vi.fn().mockRejectedValue(new Error('denied'))
     expect(await copyText('b', { clipboard: { writeText } }, document)).toBe(true)
-    expect(document.execCommand).toHaveBeenCalledTimes(2)
+    expect(docWithExec.execCommand).toHaveBeenCalledTimes(2)
     expect(document.querySelector('textarea')).toBeNull()
-    delete document.execCommand
+    delete docWithExec.execCommand
     expect(await copyText('c', {}, document)).toBe(false)
   })
 
   it('returns false if even the fallback throws', async () => {
     const doc = {
+      body: document.body,
       createElement: () => {
         throw new Error('no DOM')
       },
-    }
+    } as unknown as Document
     expect(await copyText('x', undefined, doc)).toBe(false)
   })
 
   it('uses globals by default', async () => {
-    document.execCommand = vi.fn(() => true)
+    docWithExec.execCommand = vi.fn(() => true)
     expect(await copyText('x')).toBe(true)
-    delete document.execCommand
+    delete docWithExec.execCommand
   })
 })

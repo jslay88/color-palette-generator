@@ -4,13 +4,14 @@
   "description": "Make random NxM color grid palettes. No accounts, no limits.",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
     "coverage": "vitest run --coverage",
     "predeploy": "npm run coverage && npm run build",
-    "deploy": "gh-pages -d dist --nojekyll -m \"Deploy $(git rev-parse --short HEAD)\""
+    "deploy": "gh-pages -d dist --nojekyll -m \"Deploy $(git rev-parse --short HEAD)\"",
+    "typecheck": "vue-tsc --noEmit -p tsconfig.app.json && vue-tsc --noEmit -p tsconfig.json"
   },
   "type": "module",
   "dependencies": {
@@ -21,11 +22,14 @@
     "@vitejs/plugin-vue": "^6.0.11",
     "@vitest/coverage-v8": "^5.1.2",
     "@vue/test-utils": "^2.6.0",
+    "@vue/tsconfig": "^0.9.1",
     "gh-pages": "^6.3.0",
     "jsdom": "^29.1.1",
     "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3",
     "vite": "^8.4.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "vue-tsc": "^3.3.14"
   },
   "private": true,
   "engines": {

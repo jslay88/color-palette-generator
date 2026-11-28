@@ -1,24 +1,36 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { readableTextColor } from '../lib/color.js'
+import { readableTextColor } from '../lib/color'
 import Icon from './Icon.vue'
 
-const props = defineProps({
-  hex: { type: String, required: true },
-  locked: { type: Boolean, default: false },
-  index: { type: Number, required: true },
-  /** Delay (ms) for the color-change wave; 0 for instant single edits. */
-  delay: { type: Number, default: 0 },
-  generation: { type: Number, default: 0 },
-  dragOver: { type: Boolean, default: false },
-  dragging: { type: Boolean, default: false },
-})
+const props = withDefaults(
+  defineProps<{
+    hex: string
+    index: number
+    locked?: boolean
+    /** Delay (ms) for the color-change wave; 0 for instant single edits. */
+    delay?: number
+    generation?: number
+    dragOver?: boolean
+    dragging?: boolean
+  }>(),
+  { locked: false, delay: 0, generation: 0, dragOver: false, dragging: false },
+)
 
-const emit = defineEmits(['copy', 'toggle-lock', 'edit', 'reroll', 'dragstart', 'dragenter', 'drop', 'dragend'])
+const emit = defineEmits<{
+  copy: [hex: string]
+  'toggle-lock': [index: number]
+  edit: [hex: string]
+  reroll: [index: number]
+  dragstart: [index: number]
+  dragenter: [index: number]
+  drop: [from: number | null, to: number]
+  dragend: []
+}>()
 
-const el = ref(null)
-const picker = ref(null)
-const preview = ref(null)
+const el = ref<HTMLElement | null>(null)
+const picker = ref<HTMLInputElement | null>(null)
+const preview = ref<string | null>(null)
 
 const shown = computed(() => preview.value ?? props.hex)
 const ink = computed(() => readableTextColor(shown.value))
@@ -28,7 +40,7 @@ const label = computed(() => shown.value.toUpperCase())
 watch(
   () => props.generation,
   () => {
-    if (props.locked || !el.value?.animate) return
+    if (props.locked || typeof el.value?.animate !== 'function') return
     el.value.animate(
       [{ transform: 'scale(1)' }, { transform: 'scale(0.94)' }, { transform: 'scale(1.015)' }, { transform: 'scale(1)' }],
       { duration: 550, delay: props.delay, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' },
@@ -50,20 +62,22 @@ function openPicker() {
   input.click()
 }
 
-function onPickerInput(e) {
-  preview.value = e.target.value
+const inputValue = (e: Event) => (e.target as HTMLInputElement).value
+
+function onPickerInput(e: Event) {
+  preview.value = inputValue(e)
 }
-function onPickerChange(e) {
+function onPickerChange(e: Event) {
   preview.value = null
-  emit('edit', e.target.value)
+  emit('edit', inputValue(e))
 }
 
-function onDragStart(e) {
+function onDragStart(e: DragEvent) {
   e.dataTransfer?.setData('text/plain', String(props.index))
   if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move'
   emit('dragstart', props.index)
 }
-function onDrop(e) {
+function onDrop(e: DragEvent) {
   const from = Number(e.dataTransfer?.getData('text/plain'))
   emit('drop', Number.isInteger(from) ? from : null, props.index)
 }

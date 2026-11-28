@@ -1,20 +1,24 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import type { Cell } from '../lib/types'
 import ColorTile from './ColorTile.vue'
 
-const props = defineProps({
-  cells: { type: Array, required: true },
-  rows: { type: Number, required: true },
-  cols: { type: Number, required: true },
-  generation: { type: Number, default: 0 },
+const props = withDefaults(defineProps<{ cells: readonly Cell[]; rows: number; cols: number; generation?: number }>(), {
+  generation: 0,
 })
 
-const emit = defineEmits(['copy', 'toggle-lock', 'edit', 'reroll', 'swap'])
+const emit = defineEmits<{
+  copy: [hex: string]
+  'toggle-lock': [index: number]
+  edit: [index: number, hex: string]
+  reroll: [index: number]
+  swap: [from: number, to: number]
+}>()
 
 // The diagonal "wave" delay is only active right after a regenerate,
 // so single edits feel instant.
 const waving = ref(false)
-let waveTimer
+let waveTimer: ReturnType<typeof setTimeout> | undefined
 watch(
   () => props.generation,
   () => {
@@ -26,17 +30,17 @@ watch(
 onBeforeUnmount(() => clearTimeout(waveTimer))
 
 const step = computed(() => Math.max(18, 60 - (props.rows + props.cols) * 3))
-const delayFor = (i) => (waving.value ? ((i % props.cols) + Math.floor(i / props.cols)) * step.value : 0)
+const delayFor = (i: number) => (waving.value ? ((i % props.cols) + Math.floor(i / props.cols)) * step.value : 0)
 
 const gap = computed(() => {
   const n = Math.max(props.rows, props.cols)
   return n >= 8 ? 'clamp(0.25rem, 0.8cqi, 0.5rem)' : n >= 5 ? 'clamp(0.375rem, 1.2cqi, 0.75rem)' : 'clamp(0.5rem, 1.8cqi, 1rem)'
 })
 
-const dragFrom = ref(null)
-const dragOver = ref(null)
+const dragFrom = ref<number | null>(null)
+const dragOver = ref<number | null>(null)
 
-function onDrop(from, to) {
+function onDrop(from: number | null, to: number) {
   const src = from ?? dragFrom.value
   if (src !== null && src !== to) emit('swap', src, to)
   dragFrom.value = null

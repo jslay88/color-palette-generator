@@ -1,16 +1,15 @@
-<script setup>
+<script setup lang="ts">
 import { computed, ref } from 'vue'
-import { MAX_SIDE, MIN_SIDE } from '../lib/palette.js'
+import { MAX_SIDE, MIN_SIDE } from '../lib/palette'
 import Icon from './Icon.vue'
 import Popover from './Popover.vue'
 
-const props = defineProps({
-  rows: { type: Number, required: true },
-  cols: { type: Number, required: true },
-})
-const emit = defineEmits(['update'])
+const props = defineProps<{ rows: number; cols: number }>()
+const emit = defineEmits<{ update: [rows: number, cols: number] }>()
 
-const PRESETS = [
+const AXES = ['rows', 'cols'] as const
+
+const PRESETS: readonly (readonly [number, number])[] = [
   [3, 3],
   [4, 4],
   [5, 5],
@@ -19,13 +18,13 @@ const PRESETS = [
   [8, 8],
 ]
 
-const hover = ref(null) // { r, c } (1-based)
+const hover = ref<{ r: number; c: number } | null>(null) // 1-based
 const shownR = computed(() => hover.value?.r ?? props.rows)
 const shownC = computed(() => hover.value?.c ?? props.cols)
 
-const active = (r, c) => r <= shownR.value && c <= shownC.value
-const set = (r, c) => emit('update', r, c)
-const bump = (dr, dc) => {
+const active = (r: number, c: number) => r <= shownR.value && c <= shownC.value
+const set = (r: number, c: number) => emit('update', r, c)
+const bump = (dr: number, dc: number) => {
   const r = Math.min(MAX_SIDE, Math.max(MIN_SIDE, props.rows + dr))
   const c = Math.min(MAX_SIDE, Math.max(MIN_SIDE, props.cols + dc))
   set(r, c)
@@ -89,7 +88,7 @@ const bump = (dr, dc) => {
         </div>
 
         <div class="mt-3 grid grid-cols-2 gap-2 border-t border-white/10 pt-3 text-xs text-white/60">
-          <div v-for="axis in ['rows', 'cols']" :key="axis" class="flex items-center justify-between gap-1">
+          <div v-for="axis in AXES" :key="axis" class="flex items-center justify-between gap-1">
             <span class="capitalize">{{ axis }}</span>
             <div class="flex items-center gap-1">
               <button

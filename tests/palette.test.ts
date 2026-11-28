@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hexToHsl, normalizeHex } from '../src/lib/color.js'
+import { hexToHsl, normalizeHex } from '../src/lib/color'
 import {
   MAX_SIDE,
   MIN_SIDE,
@@ -11,11 +11,12 @@ import {
   regenerateCells,
   resizeCells,
   sortCells,
-} from '../src/lib/palette.js'
-import { createRng, pick, range, shuffle } from '../src/lib/rng.js'
+} from '../src/lib/palette'
+import { createRng, pick, range, shuffle } from '../src/lib/rng'
+import type { Cell } from '../src/lib/types'
 
-const cells = (hexes, locked = []) => hexes.map((hex, i) => ({ hex, locked: locked.includes(i) }))
-const hueDist = (a, b) => {
+const cells = (hexes: string[], locked: number[] = []): Cell[] => hexes.map((hex, i) => ({ hex, locked: locked.includes(i) }))
+const hueDist = (a: number, b: number) => {
   const d = Math.abs(a - b) % 360
   return d > 180 ? 360 - d : d
 }

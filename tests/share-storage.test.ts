@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { decodeState, encodeState, shareUrl } from '../src/lib/share.js'
-import { MAX_SAVED, deletePalette, loadPrefs, loadSaved, savePalette, savePrefs } from '../src/lib/storage.js'
+import { decodeState, encodeState, shareUrl } from '../src/lib/share'
+import { MAX_SAVED, deletePalette, loadPrefs, loadSaved, savePalette, savePrefs } from '../src/lib/storage'
 
 const state = {
   rows: 1,
@@ -21,7 +21,7 @@ describe('share', () => {
   })
 
   it('normalizes uppercase hex', () => {
-    expect(decodeState('1x1-ABCDEF').cells[0].hex).toBe('#abcdef')
+    expect(decodeState('1x1-ABCDEF')?.cells[0]?.hex).toBe('#abcdef')
   })
 
   it.each([
@@ -48,11 +48,10 @@ describe('share', () => {
 })
 
 function memoryStore() {
-  const m = new Map()
+  const m = new Map<string, string>()
   return {
-    getItem: (k) => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)),
-    removeItem: (k) => m.delete(k),
+    getItem: (k: string) => m.get(k) ?? null,
+    setItem: (k: string, v: string) => void m.set(k, String(v)),
   }
 }
 

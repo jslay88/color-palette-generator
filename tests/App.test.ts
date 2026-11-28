@@ -1,15 +1,15 @@
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick } from 'vue'
 import App from '../src/App.vue'
-import { useToast } from '../src/composables/useToast.js'
-import { mockCtx } from './helpers.js'
+import { useToast } from '../src/composables/useToast'
+import { mockCtx, stubCanvas } from './helpers'
 
 const stubs = {}
-const press = (key, opts = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ...opts }))
-const hexes = (w) => w.findAll('[data-testid=hex]').map((e) => e.text())
+const press = (key: string, opts: KeyboardEventInit = {}) => window.dispatchEvent(new KeyboardEvent('keydown', { key, ...opts }))
+const hexes = (w: VueWrapper) => w.findAll('[data-testid=hex]').map((e) => e.text())
 
-let wrapper
+let wrapper: VueWrapper | null = null
 function mountApp() {
   wrapper = mount(App, { global: { stubs }, attachTo: document.body })
   return wrapper
@@ -18,9 +18,9 @@ function mountApp() {
 beforeEach(() => {
   localStorage.clear()
   history.replaceState(null, '', '/')
-  HTMLCanvasElement.prototype.getContext = vi.fn(() => mockCtx())
+  stubCanvas(mockCtx())
   Object.defineProperty(navigator, 'clipboard', {
-    value: { writeText: vi.fn().mockResolvedValue() },
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
     configurable: true,
   })
   useToast().toasts.value = []
@@ -132,7 +132,7 @@ describe('App', () => {
     await w.find('[data-testid=mode-trigger]').trigger('click')
     await w.find('[data-mode=monochrome]').trigger('click')
     await nextTick()
-    expect(JSON.parse(localStorage.getItem('palette-grid:prefs'))).toMatchObject({ mode: 'monochrome', rows: 3, cols: 3 })
+    expect(JSON.parse(localStorage.getItem('palette-grid:prefs') ?? '{}')).toMatchObject({ mode: 'monochrome', rows: 3, cols: 3 })
   })
 
   it('edits, rerolls, and swaps tiles via grid events', async () => {

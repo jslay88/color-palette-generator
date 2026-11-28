@@ -16,7 +16,7 @@ import {
   relativeLuminance,
   rgbToHex,
   rgbToHsl,
-} from '../src/lib/color.js'
+} from '../src/lib/color'
 
 describe('normalizeHex', () => {
   it.each([

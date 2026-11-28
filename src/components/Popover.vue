@@ -1,20 +1,23 @@
-<script setup>
+<script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 
-const props = defineProps({
-  align: { type: String, default: 'left' }, // left | right
-})
+const props = withDefaults(defineProps<{ align?: 'left' | 'right' }>(), { align: 'left' })
+
+defineSlots<{
+  trigger(props: { open: boolean; toggle: () => void }): unknown
+  default(props: { close: () => void }): unknown
+}>()
 
 const open = ref(false)
-const root = ref(null)
+const root = ref<HTMLElement | null>(null)
 
 const toggle = () => (open.value = !open.value)
 const close = () => (open.value = false)
 
-function onDocPointer(e) {
-  if (open.value && root.value && !root.value.contains(e.target)) close()
+function onDocPointer(e: Event) {
+  if (open.value && root.value && !root.value.contains(e.target as Node)) close()
 }
-function onKey(e) {
+function onKey(e: KeyboardEvent) {
   if (e.key === 'Escape') close()
 }
 
@@ -30,7 +33,7 @@ onBeforeUnmount(() => {
 const alignClass = {
   left: 'left-0 origin-top-left',
   right: 'right-0 origin-top-right',
-}
+} as const
 
 defineExpose({ open, close, toggle })
 </script>

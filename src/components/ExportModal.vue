@@ -1,6 +1,6 @@
-<script setup>
+<script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch } from 'vue'
-import { copyText } from '../composables/useToast.js'
+import { copyText } from '../composables/useToast'
 import {
   BACKGROUNDS,
   TEXT_FORMATS,
@@ -9,23 +9,36 @@ import {
   drawPalette,
   paletteFilename,
   renderPng,
-} from '../lib/export.js'
+  type BackgroundId,
+  type RenderOptions,
+  type TextFormat,
+  type TextFormatId,
+} from '../lib/export'
+import type { Hex } from '../lib/types'
 import Icon from './Icon.vue'
 
-const props = defineProps({
-  open: { type: Boolean, default: false },
-  colors: { type: Array, required: true },
-  rows: { type: Number, required: true },
-  cols: { type: Number, required: true },
-  shareLink: { type: String, default: '' },
+const props = withDefaults(
+  defineProps<{ open?: boolean; colors: readonly Hex[]; rows: number; cols: number; shareLink?: string }>(),
+  { open: false, shareLink: '' },
+)
+const emit = defineEmits<{ close: []; notify: [message: string] }>()
+
+type NumericOpt = 'tileSize' | 'gap' | 'radius' | 'padding'
+
+const opts = reactive({
+  tileSize: 160,
+  gap: 12,
+  radius: 20,
+  padding: 24,
+  labels: true,
+  background: 'dark' as BackgroundId,
 })
-const emit = defineEmits(['close', 'notify'])
+const format = ref<TextFormatId>('hex')
+const canvas = ref<HTMLCanvasElement | null>(null)
 
-const opts = reactive({ tileSize: 160, gap: 12, radius: 20, padding: 24, labels: true, background: 'dark' })
-const format = ref('hex')
-const canvas = ref(null)
+const BG_OPTIONS: readonly BackgroundId[] = ['dark', 'light', 'transparent']
 
-const renderOpts = computed(() => ({
+const renderOpts = computed<RenderOptions>(() => ({
   colors: props.colors,
   rows: props.rows,
   cols: props.cols,
@@ -38,23 +51,27 @@ const renderOpts = computed(() => ({
 }))
 const size = computed(() => canvasSize(renderOpts.value))
 const text = computed(() => {
-  const f = TEXT_FORMATS.find((x) => x.id === format.value) ?? TEXT_FORMATS[0]
+  const f = TEXT_FORMATS.find((x) => x.id === format.value) ?? (TEXT_FORMATS[0] as TextFormat)
   return f.fn(props.colors, props.rows, props.cols)
 })
 
 function redraw() {
   const c = canvas.value
   const ctx = c?.getContext?.('2d')
-  if (!ctx) return
+  if (!c || !ctx) return
   c.width = size.value.width
   c.height = size.value.height
   drawPalette(ctx, renderOpts.value)
 }
-watch([renderOpts, () => props.open], async () => {
-  if (!props.open) return
-  await nextTick()
-  redraw()
-}, { deep: true, immediate: true })
+watch(
+  [renderOpts, () => props.open],
+  async () => {
+    if (!props.open) return
+    await nextTick()
+    redraw()
+  },
+  { deep: true, immediate: true },
+)
 
 async function download() {
   try {
@@ -70,18 +87,18 @@ const canCopyImage = typeof window !== 'undefined' && 'ClipboardItem' in window 
 async function copyImage() {
   try {
     const blob = await renderPng(renderOpts.value)
-    await navigator.clipboard.write([new window.ClipboardItem({ 'image/png': blob })])
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
     emit('notify', 'Image copied to clipboard')
   } catch {
     emit('notify', 'Copying images is not supported here')
   }
 }
 
-async function copy(value, msg) {
+async function copy(value: string, msg: string) {
   emit('notify', (await copyText(value)) ? msg : 'Copy failed')
 }
 
-const SLIDERS = [
+const SLIDERS: readonly { key: NumericOpt; label: string; min: number; max: number; step: number; unit: string }[] = [
   { key: 'tileSize', label: 'Tile size', min: 24, max: 320, step: 4, unit: 'px' },
   { key: 'gap', label: 'Gap', min: 0, max: 64, step: 1, unit: 'px' },
   { key: 'radius', label: 'Corners', min: 0, max: 80, step: 1, unit: 'px' },
@@ -144,7 +161,7 @@ const SLIDERS = [
               <span class="mb-1.5 block text-xs text-white/60">Background</span>
               <div class="grid grid-cols-3 gap-1 rounded-xl bg-white/5 p-1">
                 <button
-                  v-for="b in ['dark', 'light', 'transparent']"
+                  v-for="b in BG_OPTIONS"
                   :key="b"
                   type="button"
                   class="rounded-lg py-1.5 text-xs capitalize transition"

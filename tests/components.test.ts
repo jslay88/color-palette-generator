@@ -9,8 +9,8 @@ import LibraryDrawer from '../src/components/LibraryDrawer.vue'
 import ModePicker from '../src/components/ModePicker.vue'
 import PaletteGrid from '../src/components/PaletteGrid.vue'
 import ToastStack from '../src/components/ToastStack.vue'
-import { useToast } from '../src/composables/useToast.js'
-import { mockCtx } from './helpers.js'
+import { useToast } from '../src/composables/useToast'
+import { mockCtx, stubCanvas, type MockCtx } from './helpers'
 
 const stubs = {}
 
@@ -37,9 +37,9 @@ describe('ColorTile', () => {
     await w.find('button[aria-label^="Copy"]').trigger('click')
     await w.find('[data-testid=lock]').trigger('click')
     await w.find('[data-testid=reroll]').trigger('click')
-    expect(w.emitted('copy')[0]).toEqual(['#ff0000'])
-    expect(w.emitted('toggle-lock')[0]).toEqual([2])
-    expect(w.emitted('reroll')[0]).toEqual([2])
+    expect(w.emitted('copy')![0]).toEqual(['#ff0000'])
+    expect(w.emitted('toggle-lock')![0]).toEqual([2])
+    expect(w.emitted('reroll')![0]).toEqual([2])
     w.unmount()
   })
 
@@ -55,17 +55,17 @@ describe('ColorTile', () => {
   it('previews on input and commits on change from the color picker', async () => {
     const w = mk()
     const input = w.find('input[type=color]')
-    input.element.value = '#00ff00'
+    ;(input.element as HTMLInputElement).value = '#00ff00'
     await input.trigger('input')
     expect(w.find('[data-testid=hex]').text()).toBe('#00FF00')
     await input.trigger('change')
-    expect(w.emitted('edit')[0]).toEqual(['#00ff00'])
+    expect(w.emitted('edit')![0]).toEqual(['#00ff00'])
     w.unmount()
   })
 
   it('opens the native picker via showPicker, falling back to click', async () => {
     const w = mk()
-    const input = w.find('input[type=color]').element
+    const input = w.find('input[type=color]').element as unknown as { showPicker?: () => void; click: () => void }
     input.showPicker = vi.fn()
     await w.find('[data-testid=edit]').trigger('click')
     expect(input.showPicker).toHaveBeenCalled()
@@ -85,28 +85,32 @@ describe('ColorTile', () => {
 
   it('animates on new generations unless locked', async () => {
     const w = mk()
-    w.element.animate = vi.fn()
+    const animate = vi.fn()
+    ;(w.element as HTMLElement).animate = animate
     await w.setProps({ generation: 1 })
-    expect(w.element.animate).toHaveBeenCalledTimes(1)
+    expect(animate).toHaveBeenCalledTimes(1)
     await w.setProps({ locked: true, generation: 2 })
-    expect(w.element.animate).toHaveBeenCalledTimes(1)
+    expect(animate).toHaveBeenCalledTimes(1)
     w.unmount()
   })
 
   it('emits drag events with indices', async () => {
     const w = mk()
-    const data = new Map()
-    const dataTransfer = { setData: (k, v) => data.set(k, v), getData: (k) => data.get(k) }
+    const data = new Map<string, string>()
+    const dataTransfer: { setData: (k: string, v: string) => void; getData: (k: string) => string | undefined; effectAllowed?: string } = {
+      setData: (k, v) => void data.set(k, v),
+      getData: (k) => data.get(k),
+    }
     await w.trigger('dragstart', { dataTransfer })
     expect(dataTransfer.effectAllowed).toBe('move')
     await w.trigger('dragenter')
     await w.trigger('drop', { dataTransfer })
     await w.trigger('drop', { dataTransfer: { getData: () => '' } })
     await w.trigger('dragend')
-    expect(w.emitted('dragstart')[0]).toEqual([2])
-    expect(w.emitted('dragenter')[0]).toEqual([2])
-    expect(w.emitted('drop')[0]).toEqual([2, 2])
-    expect(w.emitted('drop')[1]).toEqual([0, 2]) // Number('') === 0 is still an integer
+    expect(w.emitted('dragstart')![0]).toEqual([2])
+    expect(w.emitted('dragenter')![0]).toEqual([2])
+    expect(w.emitted('drop')![0]).toEqual([2, 2])
+    expect(w.emitted('drop')![1]).toEqual([0, 2]) // Number('') === 0 is still an integer
     expect(w.emitted('dragend')).toHaveLength(1)
     w.unmount()
   })
@@ -115,7 +119,7 @@ describe('ColorTile', () => {
     const w = mk()
     await w.trigger('dragstart')
     await w.trigger('drop')
-    expect(w.emitted('drop')[0]).toEqual([null, 2])
+    expect(w.emitted('drop')![0]).toEqual([null, 2])
     w.unmount()
   })
 })
@@ -137,10 +141,10 @@ describe('PaletteGrid', () => {
     tiles[1].vm.$emit('toggle-lock', 1)
     tiles[2].vm.$emit('edit', '#abcdef')
     tiles[3].vm.$emit('reroll', 3)
-    expect(w.emitted('copy')[0]).toEqual(['#222222'])
-    expect(w.emitted('toggle-lock')[0]).toEqual([1])
-    expect(w.emitted('edit')[0]).toEqual([2, '#abcdef'])
-    expect(w.emitted('reroll')[0]).toEqual([3])
+    expect(w.emitted('copy')![0]).toEqual(['#222222'])
+    expect(w.emitted('toggle-lock')![0]).toEqual([1])
+    expect(w.emitted('edit')![0]).toEqual([2, '#abcdef'])
+    expect(w.emitted('reroll')![0]).toEqual([3])
   })
 
   it('applies a diagonal wave delay after a generation, then clears it', async () => {
@@ -151,7 +155,7 @@ describe('PaletteGrid', () => {
     await w.setProps({ generation: 2 }) // re-arms the timer
     const delays = w.findAllComponents(ColorTile).map((t) => t.props('delay'))
     expect(delays[0]).toBe(0)
-    expect(delays[3]).toBeGreaterThan(delays[1])
+    expect(delays[3]).toBeGreaterThan(delays[1]!)
     vi.advanceTimersByTime(1300)
     await nextTick()
     expect(w.findAllComponents(ColorTile)[3].props('delay')).toBe(0)
@@ -179,7 +183,7 @@ describe('PaletteGrid', () => {
     expect(w.findAllComponents(ColorTile)[0].props('dragging')).toBe(true)
     expect(w.findAllComponents(ColorTile)[2].props('dragOver')).toBe(true)
     tiles[2].vm.$emit('drop', null, 2) // falls back to tracked dragFrom
-    expect(w.emitted('swap')[0]).toEqual([0, 2])
+    expect(w.emitted('swap')![0]).toEqual([0, 2])
     tiles[1].vm.$emit('drop', 1, 1) // same tile: ignored
     tiles[1].vm.$emit('dragstart', 1)
     tiles[1].vm.$emit('dragend')
@@ -202,7 +206,7 @@ describe('GridSizePicker', () => {
     expect(w.text()).toContain('4 × 4')
     await w.find('[data-cell="3x5"]').trigger('focus')
     await w.find('[data-cell="3x5"]').trigger('click')
-    expect(w.emitted('update')[0]).toEqual([3, 5])
+    expect(w.emitted('update')![0]).toEqual([3, 5])
     expect(w.find('[data-testid=size-matrix]').exists()).toBe(false)
     w.unmount()
   })
@@ -221,7 +225,7 @@ describe('GridSizePicker', () => {
       [4, 5],
     ])
     await w.find('[data-preset="2x5"]').trigger('click')
-    expect(w.emitted('update')[4]).toEqual([2, 5])
+    expect(w.emitted('update')![4]).toEqual([2, 5])
     w.unmount()
   })
 
@@ -251,7 +255,7 @@ describe('ModePicker', () => {
     expect(w.findAll('[data-mode]')).toHaveLength(10)
     expect(w.find('[data-mode=pastel]').attributes('aria-selected')).toBe('true')
     await w.find('[data-mode=gradient]').trigger('click')
-    expect(w.emitted('update')[0]).toEqual(['gradient'])
+    expect(w.emitted('update')![0]).toEqual(['gradient'])
     w.unmount()
   })
 
@@ -276,8 +280,8 @@ describe('LibraryDrawer', () => {
     await w.find('[data-testid=saved-delete]').trigger('click')
     await w.find('[data-testid=library-close]').trigger('click')
     await w.find('[data-testid=library]').trigger('click')
-    expect(w.emitted('load')[0][0].id).toBe('a')
-    expect(w.emitted('delete')[0]).toEqual(['a'])
+    expect(w.emitted('load')![0][0].id).toBe('a')
+    expect(w.emitted('delete')![0]).toEqual(['a'])
     expect(w.emitted('close')).toHaveLength(2)
   })
 
@@ -303,11 +307,11 @@ describe('ToastStack', () => {
 })
 
 describe('ExportModal', () => {
-  let ctx
+  let ctx: MockCtx
+  const blobOk: HTMLCanvasElement['toBlob'] = (cb) => cb(new Blob(['png'], { type: 'image/png' }))
   beforeEach(() => {
-    ctx = mockCtx()
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => ctx)
-    HTMLCanvasElement.prototype.toBlob = vi.fn((cb) => cb(new Blob(['png'], { type: 'image/png' })))
+    ctx = stubCanvas(mockCtx())
+    HTMLCanvasElement.prototype.toBlob = vi.fn(blobOk)
     URL.createObjectURL = vi.fn(() => 'blob:x')
     URL.revokeObjectURL = vi.fn()
     vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
@@ -327,7 +331,7 @@ describe('ExportModal', () => {
   })
 
   it('switches text formats and copies', async () => {
-    const writeText = vi.fn().mockResolvedValue()
+    const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     const w = mk()
     expect(w.find('[data-testid=export-text]').text()).toBe('#ff0000\n#00ff00')
@@ -336,8 +340,8 @@ describe('ExportModal', () => {
     await w.find('[data-testid=copy-text]').trigger('click')
     await w.find('[data-testid=copy-link]').trigger('click')
     await vi.waitFor(() => expect(w.emitted('notify')).toHaveLength(2))
-    expect(w.emitted('notify')[0]).toEqual(['CSS copied'])
-    expect(w.emitted('notify')[1]).toEqual(['Share link copied'])
+    expect(w.emitted('notify')![0]).toEqual(['CSS copied'])
+    expect(w.emitted('notify')![1]).toEqual(['Share link copied'])
     expect(writeText).toHaveBeenCalledWith('https://x/#1x2')
     w.unmount()
   })
@@ -366,7 +370,7 @@ describe('ExportModal', () => {
     const w = mk()
     await w.find('[data-testid=download-png]').trigger('click')
     await vi.waitFor(() => expect(w.emitted('notify')?.[0]).toEqual(['PNG downloaded']))
-    HTMLCanvasElement.prototype.toBlob = vi.fn((cb) => cb(null))
+    HTMLCanvasElement.prototype.toBlob = vi.fn<HTMLCanvasElement['toBlob']>((cb) => cb(null))
     await w.find('[data-testid=download-png]').trigger('click')
     await vi.waitFor(() => expect(w.emitted('notify')?.[1]).toEqual(['Could not export PNG']))
     w.unmount()
@@ -385,7 +389,7 @@ describe('ExportModal', () => {
     const w = mk({ open: false })
     await nextTick()
     expect(ctx.calls).toHaveLength(0)
-    HTMLCanvasElement.prototype.getContext = vi.fn(() => null)
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null) as unknown as HTMLCanvasElement['getContext']
     await w.setProps({ open: true })
     await nextTick()
     await nextTick()

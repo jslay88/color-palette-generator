@@ -1,4 +1,4 @@
-<script setup>
+<script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ExportModal from './components/ExportModal.vue'
 import GridSizePicker from './components/GridSizePicker.vue'
@@ -8,10 +8,11 @@ import ModePicker from './components/ModePicker.vue'
 import PaletteGrid from './components/PaletteGrid.vue'
 import Popover from './components/Popover.vue'
 import ToastStack from './components/ToastStack.vue'
-import { usePalette } from './composables/usePalette.js'
-import { copyText, useToast } from './composables/useToast.js'
-import { decodeState, encodeState, shareUrl } from './lib/share.js'
-import { deletePalette, loadPrefs, loadSaved, savePalette, savePrefs } from './lib/storage.js'
+import { usePalette } from './composables/usePalette'
+import { copyText, useToast } from './composables/useToast'
+import { decodeState, encodeState, shareUrl } from './lib/share'
+import { deletePalette, loadPrefs, loadSaved, savePalette, savePrefs, type SavedPalette } from './lib/storage'
+import type { Hex } from './lib/types'
 
 const prefs = loadPrefs()
 const fromHash = decodeState(globalThis.location?.hash ?? '')
@@ -27,7 +28,7 @@ const { show } = useToast()
 const showExport = ref(false)
 const showLibrary = ref(false)
 const saved = ref(loadSaved())
-const sparkle = ref(null)
+const sparkle = ref<HTMLElement | null>(null)
 
 // ---- Persist + share via URL hash ----
 const hash = computed(() => encodeState({ rows: p.rows.value, cols: p.cols.value, cells: p.cells.value }))
@@ -36,7 +37,7 @@ const link = computed(() => (globalThis.location ? shareUrl({ rows: p.rows.value
 watch(
   hash,
   (h) => {
-    if (globalThis.history?.replaceState) history.replaceState(null, '', `#${h}`)
+    if (typeof history !== 'undefined') history.replaceState(null, '', `#${h}`)
   },
   { immediate: true },
 )
@@ -50,13 +51,14 @@ function onHashChange() {
 // ---- Actions ----
 function generate() {
   p.generate()
-  sparkle.value?.animate?.([{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(180deg) scale(1.25)' }, { transform: 'rotate(360deg) scale(1)' }], {
+  sparkle.value?.animate?.(
+    [{ transform: 'rotate(0) scale(1)' }, { transform: 'rotate(180deg) scale(1.25)' }, { transform: 'rotate(360deg) scale(1)' }], {
     duration: 700,
     easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)',
   })
 }
 
-async function copyColor(hex) {
+async function copyColor(hex: Hex) {
   const ok = await copyText(hex.toUpperCase())
   show(ok ? `Copied ${hex.toUpperCase()}` : 'Copy failed', { color: ok ? hex : undefined })
 }
@@ -66,23 +68,24 @@ function save() {
   show('Saved to your library')
 }
 
-function loadSavedPalette(item) {
+function loadSavedPalette(item: SavedPalette) {
   if (p.load({ rows: item.rows, cols: item.cols, colors: item.colors })) {
     showLibrary.value = false
     show(`Loaded “${item.name}”`)
   }
 }
 
-function removeSaved(id) {
+function removeSaved(id: string) {
   saved.value = deletePalette(id)
 }
 
 const allLocked = computed(() => p.lockedCount.value === p.cells.value.length)
 
 // ---- Keyboard shortcuts ----
-function onKey(e) {
-  const tag = e.target?.tagName
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return
+function onKey(e: KeyboardEvent) {
+  const target = e.target as HTMLElement | null
+  const tag = target?.tagName
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) return
   if (e.key === 'Escape') {
     showExport.value = false
     showLibrary.value = false
@@ -94,7 +97,8 @@ function onKey(e) {
   const k = e.key.toLowerCase()
   if (mod && k === 'z') {
     e.preventDefault()
-    e.shiftKey ? p.redo() : p.undo()
+    if (e.shiftKey) p.redo()
+    else p.undo()
   } else if (mod && k === 'y') {
     e.preventDefault()
     p.redo()
@@ -102,7 +106,7 @@ function onKey(e) {
     return
   } else if (e.code === 'Space' || k === ' ') {
     e.preventDefault()
-    document.activeElement?.blur?.()
+    ;(document.activeElement as HTMLElement | null)?.blur?.()
     generate()
   } else if (k === 's') {
     save()

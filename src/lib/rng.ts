@@ -1,5 +1,7 @@
+import type { Rng } from './types'
+
 /** Small seeded PRNG (mulberry32). Used in tests for deterministic output. */
-export function createRng(seed = 1) {
+export function createRng(seed = 1): Rng {
   let a = seed >>> 0
   return function rng() {
     a = (a + 0x6d2b79f5) >>> 0
@@ -10,15 +12,15 @@ export function createRng(seed = 1) {
   }
 }
 
-export const range = (rng, min, max) => min + rng() * (max - min)
+export const range = (rng: Rng, min: number, max: number): number => min + rng() * (max - min)
 
-export const pick = (rng, list) => list[Math.floor(rng() * list.length)]
+export const pick = <T>(rng: Rng, list: readonly T[]): T => list[Math.floor(rng() * list.length)] as T
 
-export function shuffle(rng, list) {
+export function shuffle<T>(rng: Rng, list: readonly T[]): T[] {
   const out = [...list]
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(rng() * (i + 1))
-    ;[out[i], out[j]] = [out[j], out[i]]
+    ;[out[i], out[j]] = [out[j] as T, out[i] as T]
   }
   return out
 }

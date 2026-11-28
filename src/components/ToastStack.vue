@@ -1,5 +1,5 @@
-<script setup>
-import { useToast } from '../composables/useToast.js'
+<script setup lang="ts">
+import { useToast } from '../composables/useToast'
 
 const { toasts } = useToast()
 </script>
